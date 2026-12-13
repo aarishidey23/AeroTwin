@@ -5,7 +5,8 @@ import {Reflector} from './Reflector.js'
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js'
 
 export async function createWorld(container){
-const canvas=document.createElement('canvas'),context=canvas.getContext('webgl2',{antialias:true})
+const mobile=matchMedia("(pointer: coarse)").matches
+const canvas=document.createElement('canvas'),context=canvas.getContext('webgl2',{antialias:!mobile})
 if(!context)return (await import('./software-v3.js')).software(container,canvas)
 const renderer=new T.WebGLRenderer({canvas,context})
 container.replaceChildren(renderer.domElement)
@@ -27,7 +28,7 @@ function plane(group,x,y,z,w,h,rot,material){
 const pi=Math.PI,skyMat=new T.MeshBasicMaterial({map:sky})
 plane(exterior,29,2,-28,158,52.67,-pi/2,skyMat)
 for(const s of [-1,1])plane(exterior,0,2,50*s,94,31.33,s===1?pi:0,skyMat)
-const floor=new Reflector(new T.PlaneGeometry(24,84),{textureWidth:768,textureHeight:512,multisample:0})
+const floor=new Reflector(new T.PlaneGeometry(24,84),{textureWidth:mobile?384:768,textureHeight:mobile?256:512,multisample:0})
 floor.rotation.x=-pi/2;hall.add(floor)
 const stone=await new T.TextureLoader().loadAsync('stone.webp')
 stone.wrapS=stone.wrapT=T.RepeatWrapping;stone.anisotropy=8
@@ -234,10 +235,28 @@ for(let sign of [-1,1]){
 }
 fuselage(0,.14,.91,.025,.21,.096).rotation.x=.45
 aircraft.rotation.x=.106;exterior.add(aircraft)
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)}
+// Cap fill rate on high-DPI screens. Only adjust after sustained slow or fast frames.
+let scale=1,frames=0,elapsed=0
+function resize(){
+ camera.aspect=innerWidth/innerHeight
+ camera.updateProjectionMatrix()
+ const budget=mobile?760000:2100000
+ const ratio=Math.min(devicePixelRatio,mobile?1.35:1.5,Math.sqrt(budget/(innerWidth*innerHeight)))
+ renderer.setPixelRatio(ratio*scale)
+ renderer.setSize(innerWidth,innerHeight)
+}
+function sample(milliseconds){
+ if(milliseconds<=0||milliseconds>500)return
+ elapsed+=milliseconds
+ if(++frames<30)return
+ const avg=elapsed/frames
+ elapsed=frames=0
+ const next=avg>42?Math.max(.7,scale-.15):avg<22?Math.min(1,scale+.075):scale
+ if(next!==scale){scale=next;resize()}
+}
 resize();addEventListener('resize',resize)
 const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
-return {obstacles,project(x,y,z){
+return {obstacles,sample,project(x,y,z){
  let p=new T.Vector3(x,y,z).project(camera)
  return p.z>1||p.z< -1?null:[(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2]
  },render(x,y,z,yaw,pitch,above,t=0){

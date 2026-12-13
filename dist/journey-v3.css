@@ -20,3 +20,24 @@ dialog:has(.journey){width:min(640px,94vw);padding:0;background:#091624f7;scroll
 #routeBox #voice{padding:8px;vertical-align:middle;background:#ffffff19;color:#fff}#routeBox #voice[aria-pressed=true]{color:var(--gold);background:#d9a45740}#voice svg.lucide{width:16px;height:16px}
 @media(max-width:650px){#chapters{bottom:92px}#routeBox #voice{margin:0;padding:6px}}
 @media(max-height:500px){#chapters{bottom:81px;padding:6px 12px}}
+
+/* The route panel and joystick share a column on short phones. */
+@media (max-height:540px) and (pointer:coarse) {
+ #stick{left:max(14px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
+ #routeBox,#find{left:max(14px,env(safe-area-inset-left))}
+ #routeBox{max-height:calc(100dvh - 168px - max(10px,env(safe-area-inset-bottom)));overflow:auto;overscroll-behavior:contain;padding:8px 11px}
+ #routeBox button{margin-top:3px}
+ #mini{right:max(14px,env(safe-area-inset-right))}
+ .dock{bottom:max(10px,env(safe-area-inset-bottom))}
+ body:not(.touring) .dock{left:auto;right:max(14px,env(safe-area-inset-right));transform:none}
+}
+@media (max-width:650px){
+ #tour{right:var(--pad)}
+ footer{bottom:max(4vh,env(safe-area-inset-bottom))}
+}
+:lang(hi) .journey,:lang(hi) nav,:lang(hi) .actions,:lang(hi) #routeBox{letter-spacing:normal;line-height:1.5}
+:lang(hi) .journey :is(label,small,h2,h3,.kicker,.demo){letter-spacing:normal}
+:lang(hi) .journey :is(select,input){min-width:0}
+:lang(hi) .actions button{white-space:nowrap}
+@media (max-width:420px){:lang(hi) .actions button{font-size:13px;padding-inline:10px;gap:6px}}
+@media (max-width:360px){:lang(hi) #plan svg{display:none}}

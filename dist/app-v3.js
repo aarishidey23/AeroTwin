@@ -1,6 +1,6 @@
 import {tour,shots} from './motion.js'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let animationTime=0,lastDraw=0,velocityX=0,velocityZ=0,look=null,lastSpoken='',voice=false
+let lastTrail=0,animationTime=0,lastDraw=0,velocityX=0,velocityZ=0,look=null,lastSpoken='',voice=false
 function orient(direction,tilt){look=[direction,tilt]}
 function say(message){
  if(!voice||message===lastSpoken||document.hidden)return
@@ -32,13 +32,14 @@ hi=localStorage.getItem('language')==='hi'
 if(hi){
  $('directions').textContent='दिशाएँ';$('find').lastChild.textContent='दिशाएँ'
  document.documentElement.lang='hi'
+ for(const [id,name] of Object.entries({lang:'भाषा',full:'पूरी स्क्रीन',menu:'मेन्यू',mini:'टर्मिनल का नक्शा खोलें',prev:'पिछला पड़ाव',next:'अगला पड़ाव',sceneSelect:'टूर का पड़ाव',speed:'टूर की गति',scrub:'टूर का समय',reset:'दृश्य रीसेट करें',help:'नियंत्रण दिखाएँ',close:'बंद करें'}))$(id).ariaLabel=name
  function label(sel,v){let el=document.querySelector(sel);[...el.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()).textContent=v}
- for(let [s,v] of Object.entries({'#back':'होम','#mapBtn':'टर्मिनल मानचित्र','#guide':'कैसे घूमें','#lang span':'हि','.eyebrow':'ऑरेलिया अंतरराष्ट्रीय हवाई अड्डा','h1':'आपका हवाई अड्डा।','em':'आने से पहले।','#enter':'3D में देखें','#tour':'टूर देखें','#sound':'ध्वनि बंद','#walk':'चलें','#over':'ऊपर से','#auto':'टूर','#mini span':'टर्मिनल 1 ↗'}))label(s,v)
+ for(let [s,v] of Object.entries({'#plan span':'यात्रा बनाएँ','#flights':'उड़ानें','#trip':'मेरी यात्रा','#hyd':'HYD कनेक्शन','#loading':'टर्मिनल 1 खुल रहा है…','#back':'होम','#mapBtn':'टर्मिनल मानचित्र','#guide':'कैसे घूमें','#lang span':'हि','.eyebrow':'ऑरेलिया अंतरराष्ट्रीय हवाई अड्डा','h1':'आपका हवाई अड्डा।','em':'आने से पहले।','#enter':'3D में देखें','#tour':'टूर देखें','#sound':'ध्वनि बंद','#walk':'चलें','#over':'ऊपर से','#auto':'टूर','#mini span':'टर्मिनल 1 ↗'}))label(s,v)
  document.querySelector('main p').textContent='उड़ान से पहले टर्मिनल घूमें और अपना गेट खोजें।'
  document.querySelector('h1').style.fontSize='min(8vw,9vh)'
  $('location').innerHTML='<i data-lucide="map-pin"></i>टर्मिनल 1 / गेट B7'
 }
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{modal('<h2>Fullscreen</h2><p>Use your browser’s fullscreen control on this device.</p>')}}
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{modal(tr('<h2>Fullscreen</h2><p>Use your browser’s fullscreen control on this device.</p>','<h2>पूरी स्क्रीन</h2><p>इस डिवाइस पर ब्राउज़र का फ़ुलस्क्रीन विकल्प चुनें।</p>'))}}
 let audio
 $('audio').onclick=async()=>{
  if(!audio){
@@ -57,16 +58,17 @@ $('audio').onclick=async()=>{
 $('guide').onclick=$('help').onclick=()=>modal(tr(`<h2>How to explore</h2><p><strong>Walk</strong> with WASD, arrow keys or the touch joystick. Drag to look around. Click a clear spot on the floor to walk there.</p><p><strong>Overview</strong> lets you orbit by dragging and zoom with the scroll wheel or two fingers. Select a destination label for directions, or tap open floor to enter there.</p><p><strong>Terminal map</strong> starts directions to gates and facilities. Select Guide me for automatic walking, or follow the blue arrows yourself. The gold arrow shows your position.</p><p><strong>Tour</strong> visits ten stops. Pick a stop, change the speed, or choose Walk to take over. Select the speaker on a route for optional voice directions. Use ↺ to reset.</p><p>Terminal 1 is a fictional, single-level simulation.</p>`,`<h2>कैसे घूमें</h2><p>WASD, तीर या जॉयस्टिक से चलें। देखने के लिए खींचें। फ़र्श पर टैप करके वहाँ जाएँ।</p><p>ऊपर से देखने के लिए खींचें और दो उँगलियों से ज़ूम करें। नक्शे पर गेट चुनें। टूर रोककर खुद चल सकते हैं।</p>`))
 let graph,goal,route=[],following=false,arrived=false,stopTime=0,walkPath=[]
 const trail=$('trail'),ink=trail.getContext('2d'),loc=p=>tr(p.name,p.hi)
+const describe=p=>tr(p.desc,['मुंबई · प्रस्थान','काउंटर 11–15 · बैग जमा करें','सिंगापुर · प्रस्थान','बैठने की जगह · जलपान','दुबई · प्रस्थान','कॉफ़ी · नाश्ता','यात्री सुरक्षा जाँच · अभ्यास','अंतरराष्ट्रीय प्रस्थान · अभ्यास'][places.indexOf(p)])
 const position=()=>({x,z})
 const bearing=p=>Math.atan2(p.x-x,z-p.z)
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 function length(path){return path.reduce((s,p,i)=>s+dist(p,i?path[i-1]:position()),0)}
-function estimate(m){return Math.ceil(m)+' m  ·  '+tr('~'+Math.ceil(m/1.35)+' sec walk','लगभग '+Math.ceil(m/1.35)+' सेकंड')}
+function estimate(m){return Math.ceil(m)+tr(' m  ·  ',' मी · ')+tr('~'+Math.ceil(m/1.35)+' sec walk','लगभग '+Math.ceil(m/1.35)+' सेकंड')}
 function directory(){
- modal('<h2>'+tr('Directions','दिशाएँ')+'</h2><p>'+tr('Walk from your current position in Terminal 1.','टर्मिनल 1 में अपने स्थान से चलें।')+'</p><input id="search" aria-label="Search destinations" placeholder="'+tr('Search gates, cafés, check-in…','गेट या सुविधा खोजें')+'"><div id="results"></div>')
+ modal('<h2>'+tr('Directions','दिशाएँ')+'</h2><p>'+tr('Walk from your current position in Terminal 1.','टर्मिनल 1 में अपने स्थान से चलें।')+'</p><input id="search" aria-label="' +tr('Search destinations','स्थान खोजें')+'" placeholder="'+tr('Search gates, cafés, check-in…','गेट या सुविधा खोजें')+'"><div id="results"></div>')
  function results(){
- let list=places.filter(p=>(p.name+p.hi+p.desc).toLowerCase().includes($('search').value.trim().toLowerCase())).sort((a,b)=>dist(position(),a)-dist(position(),b))
- $('results').innerHTML=list.map(p=>'<button class="destination"><i data-lucide="'+p.icon+'"></i><span>'+loc(p)+'<small>'+p.desc+'</small></span><i data-lucide="arrow-up-right"></i></button>').join('')||tr('No matching destinations','कोई स्थान नहीं मिला')
+ let list=places.filter(p=>(p.name+p.hi+p.desc+describe(p)).toLowerCase().includes($('search').value.trim().toLowerCase())).sort((a,b)=>dist(position(),a)-dist(position(),b))
+ $('results').innerHTML=list.map(p=>'<button class="destination"><i data-lucide="'+p.icon+'"></i><span>'+loc(p)+'<small>'+describe(p)+'</small></span><i data-lucide="arrow-up-right"></i></button>').join('')||tr('No matching destinations','कोई स्थान नहीं मिला')
  document.querySelectorAll('.destination').forEach((b,i)=>b.onclick=()=>navigate(list[i]))
  icons()
  }
@@ -79,12 +81,12 @@ function cancelRoute(){
 async function navigate(p){
  dialog.close();cancelRoute();await start('walk');if(!world)return
  goal=p;graph??=planner(world.obstacles);route=graph.path(position(),goal)
- if(!route.length){cancelRoute();hint('Step into the aisle and try again');return}
+ if(!route.length){cancelRoute();hint(tr('Step into the aisle and try again','गलियारे में आकर फिर कोशिश करें'));return}
  orient(bearing(route[0]),-.17)
  $('hint').textContent='';$('find').hidden=true;$('routeBox').hidden=false
- $('routeBox').innerHTML='<div id="badge">Terminal 1 · '+tr('On foot','पैदल')+'</div><strong>'+loc(p)+'</strong><button id="cancel" aria-label="End route"><i data-lucide="x"></i></button><p id="remaining"></p><div id="instruction"></div><button id="follow"></button><button id="change">'+tr('Change','बदलें')+'</button>'
+ $('routeBox').innerHTML='<div id="badge">'+tr('Terminal 1','टर्मिनल 1')+' · '+tr('On foot','पैदल')+'</div><strong>'+loc(p)+'</strong><button id="cancel" aria-label="' +tr('End route','मार्ग बंद करें')+'"><i data-lucide="x"></i></button><p id="remaining"></p><div id="instruction"></div><button id="follow"></button><button id="change">'+tr('Change','बदलें')+'</button>'
  if('speechSynthesis' in window){
- const b=document.createElement('button');b.title=tr('Voice directions','आवाज़ में निर्देश');b.id='voice';b.setAttribute('aria-label','Voice directions')
+ const b=document.createElement('button');b.title=tr('Voice directions','आवाज़ में निर्देश');b.id='voice';b.setAttribute('aria-label',b.title)
  function refresh(){b.setAttribute('aria-pressed',voice);b.innerHTML='<i data-lucide="'+(voice?'volume-2':'volume-x')+'"></i>';icons()}
  b.onclick=()=>{voice=!voice;say.tag='';lastSpoken='';if(voice){say.tag=$('instruction').textContent.split(' · ')[0].slice(2)+route.length;say(loc(goal)+'. '+$('instruction').textContent.slice(2).replace(' · ', ' ').replace(/ m$/,tr(' metres',' मीटर')))}else speechSynthesis.cancel();refresh()}
  $('routeBox').append(b);refresh()
@@ -100,7 +102,7 @@ function updateRoute(dt,manual,now){
  if(dist(position(),goal)<.34){
  arrived=true;following=false;route=[];orient(goal.face,.08);say(tr('Arrived at ','आप पहुँच गए हैं ')+loc(goal));dirty=true
  $('remaining').textContent=tr('You have arrived','आप पहुँच गए हैं')
- $('instruction').textContent=goal.desc;$('follow').textContent=tr('Done','समाप्त');onArrival?.(goal);return
+ $('instruction').textContent=describe(goal);$('follow').textContent=tr('Done','समाप्त');onArrival?.(goal);return
  }
  if(!route.length||!graph.clear(position(),route[0])||(manual&&now-stopTime>300)){
  route=graph.path(position(),goal);stopTime=now
@@ -116,7 +118,7 @@ function updateRoute(dt,manual,now){
  }
  let m=length(route),d=angle(bearing(route[0])-yaw)
  $('remaining').textContent=estimate(m)
- $('instruction').textContent=(Math.abs(d)>2.4?tr('↶ Turn around','↶ वापस मुड़ें'):d>.45?tr('↱ Turn right','↱ दाएँ मुड़ें'):d<-.45?tr('↰ Turn left','↰ बाएँ मुड़ें'):tr('↑ Straight ahead','↑ सीधे जाएँ'))+' · '+Math.ceil(dist(position(),route[0]))+' m'
+ $('instruction').textContent=(Math.abs(d)>2.4?tr('↶ Turn around','↶ वापस मुड़ें'):d>.45?tr('↱ Turn right','↱ दाएँ मुड़ें'):d<-.45?tr('↰ Turn left','↰ बाएँ मुड़ें'):tr('↑ Straight ahead','↑ सीधे जाएँ'))+' · '+Math.ceil(dist(position(),route[0]))+tr(' m',' मी')
  if(voice){
  let cue=$('instruction').textContent.split(' · ')[0].slice(2)
  let tag=cue+route.length
@@ -189,7 +191,7 @@ async function start(m,point){
  if(!world){
  $('loading').hidden=false
  try{world=await(pending??=import('./world-v3.js').then(w=>w.createWorld($('scene'))))}
- catch(err){console.error(err);pending=null;modal('<h2>3D unavailable</h2><p>Enable WebGL 2 and hardware acceleration or open in a different browser. You can still view the terminal map.</p>');return}
+ catch(err){console.error(err);pending=null;modal(tr('<h2>3D unavailable</h2><p>Enable WebGL 2 and hardware acceleration or open in a different browser. You can still view the terminal map.</p>','<h2>3D उपलब्ध नहीं है</h2><p>WebGL 2 और हार्डवेयर एक्सेलेरेशन चालू करें या दूसरा ब्राउज़र खोलें। टर्मिनल का नक्शा अभी भी देख सकते हैं।</p>'));return}
  finally{$('loading').hidden=true}
  }
  if(!active){active=true;document.body.classList.add('inside');$('home').inert=true;$('back').className='';$('hud').hidden=false;last=performance.now();requestAnimationFrame(tick)}
@@ -197,7 +199,7 @@ async function start(m,point){
  if(m==='auto'||point)cancelRoute();following=false;if(goal&&!arrived)$('follow').textContent=tr('Guide me','मार्गदर्शन');walkPath=[];
  mode=m;look=null;velocityX=velocityZ=0;$('chapters').hidden=m!=='auto';document.body.classList.toggle('touring',m==='auto');target=null;dirty=true;time=0;paused=false;keys={};joy=[0,0];drag=null
  for(let id of ['walk','over','auto'])$(id).classList.toggle('selected',m===id)
- $('pause').hidden=m!=='auto';$('pause').innerHTML='<i data-lucide="pause"></i>';$('pause').ariaLabel='Pause';icons()
+ $('pause').hidden=m!=='auto';$('pause').innerHTML='<i data-lucide="pause"></i>';$('pause').ariaLabel=tr('Pause','रोकें');icons()
  $('stick').hidden=m!=='walk';if(m==='auto'){hint('');return}
  hint(m==='walk'?tr(matchMedia('(pointer:coarse)').matches?'Drag to look • Use joystick to walk':'WASD to walk  ·  Drag to look  ·  Click floor to move','खींचकर देखें  ·  चलने के लिए फ़र्श पर टैप करें'):m==='over'?tr('Drag to rotate · Select a label for directions','खींचें  ·  ज़ूम करें  ·  फ़र्श पर टैप करें'):tr('Terminal 1  ·  Departures tour','टर्मिनल 1  ·  प्रस्थान टूर'))
 }
@@ -206,7 +208,7 @@ $('tour').onclick=$('auto').onclick=()=>start('auto')
 $('walk').onclick=()=>start('walk')
 $('over').onclick=()=>start('over')
 $('reset').onclick=()=>{orbit=innerWidth<650?0:.46;radius=innerWidth<650?84:69;start(mode,[0,13,.79])}
-$('pause').onclick=()=>{if(paused&&time>=54)time=0;paused=!paused;$('pause').innerHTML='<i data-lucide="'+(paused?'play':'pause')+'"></i>';$('pause').ariaLabel=paused?'Resume':'Pause';icons()}
+$('pause').onclick=()=>{if(paused&&time>=54)time=0;paused=!paused;$('pause').innerHTML='<i data-lucide="'+(paused?'play':'pause')+'"></i>';$('pause').ariaLabel=paused?tr('Resume','जारी रखें'):tr('Pause','रोकें');icons()}
 function free(a,b){return Math.abs(a)<11.35&&Math.abs(b)<41.35&&!world.obstacles.some(([u,v,w,d])=>Math.abs(a-u)<w/2+.331&&Math.abs(b-v)<d/2+.331)}
 $('sceneSelect').innerHTML=shots.map((a,i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+'  ·  '+a[hi?6:5]+'</option>').join('')
 function seek(t){time=clamp(t,0,54);dirty=true}
@@ -255,8 +257,10 @@ let last=0
 function tick(now){
  if(!active)return
  requestAnimationFrame(tick)
+ const frameMs=now-last
  let dt=Math.min(following||mode==='auto'?.45:.12,(now-last)/1000);last=now
  if(dialog.open||document.hidden)return
+ if((mode==='auto'&&!paused)||following||velocityX||velocityZ)world.sample?.(frameMs)
  if(!reduced.matches&&mode!=='over'&&!paused&&!document.hidden){
  animationTime+=dt
  if(now-lastDraw>70)dirty=true
@@ -292,7 +296,7 @@ function tick(now){
  dirty=true
  }}
  if(goal&&mode==='walk')updateRoute(dt,!!(target||joy[0]||joy[1]||Object.values(keys).some(Boolean)),now)
- if(!dirty){if(route.length)paintTrail(now);return}dirty=false;lastDraw=now
+ if(!dirty){if(route.length&&now-lastTrail>50){paintTrail(now);lastTrail=now}return}dirty=false;lastDraw=now
  if(mode==='over'){let d=radius*.53;world.render(d*Math.sin(orbit),radius*.85,d*Math.cos(orbit),-orbit,-1.013,true)}
  else world.render(x,1.66,z,yaw,pitch,false,animationTime)
  paintTrail(now);map($('mini').querySelector('canvas'))
