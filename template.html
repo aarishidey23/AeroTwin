@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AeroTwin — Aurelia International Airport</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="journey-v3.css"><link rel="preload" as="image" href="hero.webp"><script src="lucide.min.js" defer></script></head>
+<body>
+<div id="scene"></div><canvas id="trail"></canvas>
+<div id="home">
+<main>
+<div class="eyebrow"><b></b>Aurelia International Airport</div>
+<h1>Your airport.<br><em>Before you arrive.</em></h1>
+<p>Explore the terminal, find your gate, and get familiar<br class="wide"> with your journey before takeoff.</p>
+<div class="actions"><button class="primary" id="enter"><i data-lucide="box"></i>Explore in 3D<i data-lucide="arrow-right"></i></button><button id="plan"><i data-lucide="tickets-plane"></i><span>Plan journey</span></button></div>
+</main>
+<footer><button id="audio"><span class="wave"><b></b><b></b><b></b><b></b><b></b></span><span id="sound">Sound off</span></button>
+<button id="tour"><span class="circle"><i data-lucide="play"></i></span>Watch tour</button><button class="location" id="location"><i data-lucide="map-pin"></i>Terminal 1 <span>/</span> Gate B7</button></footer>
+</div>
+<header><button class="brand" aria-label="AeroTwin home"><svg viewBox="0 0 48 42" width="43"><path fill="#f1cb8e" d="M1 38 25 2 32 15 21 21 25 14 13 34Z M27 23 34 19 46 39 34 35Z"/><path d="M2 41Q18 23 47 14Q28 24 22 33Z" fill="white"/></svg>AeroTwin</button>
+<nav><button id="back" class="active">Home</button><button id="flights">Flights</button><button id="trip">My journey</button><button id="mapBtn">Terminal map</button><button id="directions">Directions</button><button id="hyd">HYD layover</button><button id="guide">Help</button></nav>
+<div class="utils"><button id="lang" aria-label="Language"><i data-lucide="globe"></i><span>EN</span><i data-lucide="chevron-down"></i></button><button id="full" aria-label="Toggle fullscreen"><i data-lucide="maximize"></i></button><button id="menu" aria-label="Menu"><i data-lucide="menu"></i></button></div></header>
+<section id="hud" hidden>
+<button id="mini" aria-label="Open terminal map"><canvas width="300" height="440"></canvas><span>Terminal 1 ↗</span></button>
+<button id="find"><i data-lucide="navigation"></i>Directions</button><div id="routeBox" hidden></div><div id="hint"></div>
+<div id="stick"><b></b></div>
+<div id="chapters" hidden>
+<button id="prev" aria-label="Previous stop"><i data-lucide="skip-back"></i></button>
+<select id="sceneSelect" aria-label="Tour stop"></select>
+<button id="next" aria-label="Next stop"><i data-lucide="skip-forward"></i></button>
+<button id="speed" data-speed="1" aria-label="Tour speed">1×</button>
+<input id="scrub" aria-label="Tour time" type="range" min="0" max="54" step=".1" value="0"></div>
+<div class="dock"><button id="walk"><i data-lucide="footprints"></i>Walk</button><button id="over"><i data-lucide="orbit"></i>Overview</button><button id="auto"><i data-lucide="play"></i>Tour</button><button id="pause" hidden><i data-lucide="pause"></i></button><button id="reset" aria-label="Reset view"><i data-lucide="rotate-ccw"></i></button><button id="help" aria-label="Show controls"><i data-lucide="circle-help"></i></button></div>
+</section>
+<div id="loading" hidden>Opening Terminal 1…</div>
+<dialog><button id="close" aria-label="Close"><i data-lucide="x"></i></button><div id="content"></div></dialog>
+<script defer src="pdf.js"></script><script type="module" src="app-v3.js"></script></body></html>
